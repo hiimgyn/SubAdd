@@ -322,7 +322,9 @@ fn ffmpeg_args(job: &Job, probe: &Probe, opts: &Options, tmp: &Path) -> Vec<OsSt
         }
         push!("-i", &s.path);
     }
-    push!("-map", "0:v?", "-map", "0:a?");
+    // 0:V = video trừ ảnh bìa (attached_pic): stream ảnh bìa chỉ có 1 khung, ffmpeg tưởng nó luôn đi chậm nhất nên chỉ
+    // đọc file video, file sub ngoài bị đọc trễ → cue dồn về cuối file, PotPlayer… chỉ thấy cue đầu. Ảnh bìa bị bỏ.
+    push!("-map", "0:V?", "-map", "0:a?");
     for k in 1..=subs.len() {
         push!("-map", format!("{k}:0"));
     }
@@ -483,7 +485,7 @@ mod tests {
     fn mkv_old_ass_new_vie_srt() {
         let a = args("v.mkv", vec![track("v.vi.srt", Some("vie"), None)], &[(2, "ass")], &Options::default());
         let want = format!(
-            "{HEAD} -i v.mkv -seek_timestamp 1 -i v.vi.srt -map 0:v? -map 0:a? -map 1:0 -map 0:2 -map 0:t? -c copy \
+            "{HEAD} -i v.mkv -seek_timestamp 1 -i v.vi.srt -map 0:V? -map 0:a? -map 1:0 -map 0:2 -map 0:t? -c copy \
              -disposition:s 0 -disposition:s:0 default {} {TAIL}",
             vie_meta(0)
         );
@@ -494,7 +496,7 @@ mod tests {
     fn mp4_mov_text_becomes_srt_and_unknown_dropped() {
         let a = args("v.mp4", vec![track("v.srt", None, None)], &[(2, "mov_text"), (3, "dvb_teletext")], &Options::default());
         let want = format!(
-            "{HEAD} -i v.mp4 -seek_timestamp 1 -i v.srt -map 0:v? -map 0:a? -map 1:0 -map 0:2 -map 0:t? -c copy -c:s:1 srt \
+            "{HEAD} -i v.mp4 -seek_timestamp 1 -i v.srt -map 0:V? -map 0:a? -map 1:0 -map 0:2 -map 0:t? -c copy -c:s:1 srt \
              -disposition:s 0 -disposition:s:0 default {} {TAIL}",
             vie_meta(0) // sub chưa rõ ngôn ngữ → ngôn ngữ đã chọn
         );
@@ -526,7 +528,7 @@ mod tests {
         let a = args("v.mkv", vec![v, e], &[], &Options::default());
         let want = format!(
             "{HEAD} -i v.mkv -seek_timestamp 1 -itsoffset 1.500 -i v.vi.srt -seek_timestamp 1 -itsoffset -2.000 -i v.en.srt \
-             -map 0:v? -map 0:a? -map 1:0 -map 2:0 -map 0:t? -c copy -copypriorss:s:1 0 \
+             -map 0:V? -map 0:a? -map 1:0 -map 2:0 -map 0:t? -c copy -copypriorss:s:1 0 \
              -disposition:s 0 -disposition:s:0 default {} -metadata:s:s:1 language=eng -metadata:s:s:1 title={} {TAIL}",
             vie_meta(0),
             lang_info("eng").unwrap().1
@@ -620,10 +622,16 @@ mod tests {
         let dir = env::temp_dir().join("subadd_smoke");
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
-        let video = dir.join("x.mp4");
+        // mkv có ảnh bìa đính kèm (ffmpeg đọc thành stream video attached_pic) như các bản rip phim.
+        let cover = dir.join("cover.png");
+        let ok = Command::new(&tools.ffmpeg).args(["-v", "error", "-f", "lavfi", "-i", "color=red:s=32x32", "-frames:v", "1"]).arg(&cover).status().unwrap();
+        assert!(ok.success());
+        let video = dir.join("x.mkv");
         let ok = Command::new(&tools.ffmpeg)
             .args(["-v", "error", "-f", "lavfi", "-i", "testsrc=d=20:s=64x48:r=10", "-f", "lavfi", "-i", "sine=d=20"])
-            .args(["-c:v", "mpeg4", "-c:a", "aac"])
+            .args(["-c:v", "mpeg4", "-c:a", "aac", "-attach"])
+            .arg(&cover)
+            .args(["-metadata:s:t", "mimetype=image/png"])
             .arg(&video)
             .status()
             .unwrap();
@@ -632,9 +640,14 @@ mod tests {
         let mut srt = b"1\n00:00:00,000 --> 00:00:01,000\nTi\xea\xecng Vi\xea\xf2t\n".to_vec();
         srt.extend_from_slice(b"\n2\n00:00:02,000 --> 00:00:03,000\nhello\n");
         fs::write(dir.join("x.vi.srt"), &srt).unwrap();
+        // Sub UTF-8 đi đường stream copy (sub CP1258 ở trên thì chuyển mã).
+        fs::write(dir.join("x.en.srt"), "1\n00:00:00,000 --> 00:00:01,000\nhi\n\n2\n00:00:02,000 --> 00:00:03,000\nhello\n").unwrap();
         let job = Job {
             video: video.clone(),
-            subs: vec![track(dir.join("x.vi.srt").to_str().unwrap(), Some("vie"), Some("CP1258"))],
+            subs: vec![
+                track(dir.join("x.vi.srt").to_str().unwrap(), Some("vie"), Some("CP1258")),
+                track(dir.join("x.en.srt").to_str().unwrap(), Some("eng"), None),
+            ],
             enabled: true,
         };
         let opts = Options::default();
@@ -645,9 +658,20 @@ mod tests {
         assert!(events.iter().any(|s| matches!(s, Status::Running(f) if *f > 0.5)), "{events:?}");
         assert!(!dst.with_extension("mkv.part").exists());
         let p = probe(&tools, &dst).unwrap();
-        assert_eq!(p.subs, vec![(2, "subrip".to_string())]);
+        assert_eq!(p.subs, vec![(2, "subrip".to_string()), (3, "subrip".to_string())]);
         let txt = Command::new(&tools.ffmpeg).args(["-v", "error", "-i"]).arg(&dst).args(["-map", "0:s:0", "-f", "srt", "-"]).output().unwrap();
         assert!(String::from_utf8_lossy(&txt.stdout).contains("Tiếng Việt"), "{}", String::from_utf8_lossy(&txt.stdout));
+        // Cue lúc 2s (của 20s) phải nằm gần đầu file, không bị dồn về sau: player đọc tuần tự sẽ chỉ thấy cue đầu.
+        let size = fs::metadata(&dst).unwrap().len();
+        for s in ["s:0", "s:1"] {
+            let out = Command::new(&tools.ffprobe)
+                .args(["-v", "error", "-select_streams", s, "-show_entries", "packet=pos", "-of", "csv=p=0"])
+                .arg(&dst)
+                .output()
+                .unwrap();
+            let pos: Vec<u64> = String::from_utf8_lossy(&out.stdout).lines().filter_map(|l| l.trim().parse().ok()).collect();
+            assert!(pos.len() == 2 && pos[1] < size / 4, "{s}: packets at {pos:?} of {size} bytes");
+        }
 
         // Đã có file ra → Skip
         events.clear();
