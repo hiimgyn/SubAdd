@@ -670,8 +670,11 @@ async fn apply_update(app: AppHandle) -> Res<()> {
             None => update::check_latest()?
                 .ok_or_else(|| tr("Đang dùng bản mới nhất", "Already up to date").to_string())?,
         };
-        update::apply(&rel)?;
-        app.restart()
+        match update::apply(&rel)? {
+            update::Applied::Replaced => app.restart(),
+            update::Applied::Installer => app.exit(0),
+        }
+        Ok(())
     })
     .await
 }

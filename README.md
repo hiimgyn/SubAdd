@@ -56,7 +56,7 @@ become selectable tracks.
 ## Install
 
 1. Download from [**Releases**](https://github.com/hiimgyn/SubAdd/releases/latest):
-   - `SubAdd_x.y.z_x64-setup.exe`: installer (no admin rights needed), **ffmpeg included**, **or**
+   - `SubAdd_x.y.z_x64-setup.exe`: installer, **ffmpeg included**: install for yourself only (no admin rights) or for all users in Program Files, **or**
    - `subadd-gui.exe`: portable, just run it.
    - `subadd.exe`: command-line version (optional).
 2. Run it. The installer already ships ffmpeg. **Portable exe without ffmpeg?** SubAdd offers to download it for you (~120 MB, ffmpeg 9.1 by gyan.dev,

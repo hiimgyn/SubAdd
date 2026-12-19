@@ -142,19 +142,52 @@ pub fn check_latest() -> Result<Option<Release>, String> {
     Ok(is_newer(&rel.version, env!("CARGO_PKG_VERSION")).then_some(rel))
 }
 
-/// Tải asset trùng tên với exe đang chạy rồi thay thế exe (exe cũ đổi thành .old). Trả về đường dẫn exe mới.
-pub fn apply(rel: &Release) -> Result<PathBuf, String> {
+/// Cách `apply` đã cập nhật.
+#[derive(Debug, PartialEq)]
+pub enum Applied {
+    /// exe đã được thay: chạy lại là bản mới.
+    Replaced,
+    /// Bộ cài mới đang chạy (tự mở lại app khi xong): thoát ngay để nó thay được file.
+    Installer,
+}
+
+/// Tải asset trùng tên với exe đang chạy rồi thay thế exe (exe cũ đổi thành .old).
+/// Không ghi được cạnh exe (cài cho mọi người vào Program Files) → tải và chạy bộ cài mới.
+pub fn apply(rel: &Release) -> Result<Applied, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let name = exe.file_name().unwrap_or_default().to_string_lossy().into_owned();
-    let Some((_, url)) = rel.assets.iter().find(|(n, _)| n.eq_ignore_ascii_case(&name)) else {
-        return Err(format!("{} {name}", tr("Bản phát hành không có file", "Release has no file named")));
-    };
     let new = with_suffix(&exe, ".new");
-    let res = download(url, &new).and_then(|()| verify_exe(&new)).and_then(|()| swap(&exe, &new));
+    if fs::File::create(&new).is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied) {
+        return run_installer(rel);
+    }
+    let name = exe.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let res = match rel.assets.iter().find(|(n, _)| n.eq_ignore_ascii_case(&name)) {
+        Some((_, url)) => download(url, &new).and_then(|()| verify_exe(&new)).and_then(|()| swap(&exe, &new)),
+        None => Err(format!("{} {name}", tr("Bản phát hành không có file", "Release has no file named"))),
+    };
     if res.is_err() {
         let _ = fs::remove_file(&new);
     }
-    res.map(|()| exe)
+    res.map(|()| Applied::Replaced)
+}
+
+/// Tải bộ cài (*-setup.exe) vào %TEMP% rồi chạy qua `start` (ShellExecute: hiện được hộp thoại UAC, CreateProcess thì không).
+/// Đối số của bộ cài Tauri: /P chỉ hiện thanh tiến độ, /UPDATE giữ thư mục + chế độ cài cũ, /R mở lại app khi xong.
+// ponytail: file setup trong %TEMP% không tự xoá; Windows dọn %TEMP% định kỳ.
+fn run_installer(rel: &Release) -> Result<Applied, String> {
+    let Some((name, url)) = rel.assets.iter().find(|(n, _)| n.to_ascii_lowercase().ends_with("-setup.exe")) else {
+        return Err(format!("{} *-setup.exe", tr("Bản phát hành không có file", "Release has no file named")));
+    };
+    let setup = env::temp_dir().join(name);
+    download(url, &setup).and_then(|()| verify_exe(&setup))?;
+    let mut cmd = Command::new("cmd");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+            .raw_arg(format!("/C start \"\" \"{}\" /P /UPDATE /R", setup.display()));
+    }
+    let ok = cmd.status().is_ok_and(|s| s.success());
+    if ok { Ok(Applied::Installer) } else { Err(tr("Không chạy được bộ cài", "Could not start the installer").into()) }
 }
 
 /// Chạy lại exe hiện tại với cùng tham số rồi thoát.

@@ -394,8 +394,12 @@ fn self_update() -> u8 {
     };
     println!("{} v{} {}", tr("Có bản mới", "New version"), rel.version, tr("— đang tải…", "— downloading…"));
     match update::apply(&rel) {
-        Ok(_) => {
+        Ok(update::Applied::Replaced) => {
             println!("{} v{}. {}", tr("Đã cập nhật lên", "Updated to"), rel.version, tr("Hãy chạy lại subadd.", "Please run subadd again."));
+            0
+        }
+        Ok(update::Applied::Installer) => {
+            println!("{}", tr("Đã mở bộ cài bản mới.", "The new version's installer has been started."));
             0
         }
         Err(e) => {

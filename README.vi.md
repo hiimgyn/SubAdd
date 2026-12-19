@@ -55,7 +55,7 @@ rồi cầu cho dấu tiếng Việt không bị lỗi: mệt. SubAdd làm tất
 ## Cài đặt
 
 1. Tải ở trang [**Releases**](https://github.com/hiimgyn/SubAdd/releases/latest):
-   - `SubAdd_x.y.z_x64-setup.exe`: bộ cài (không cần quyền admin), **có sẵn ffmpeg**, **hoặc**
+   - `SubAdd_x.y.z_x64-setup.exe`: bộ cài, **có sẵn ffmpeg**: cài cho riêng bạn (không cần quyền admin) hoặc cho mọi người vào Program Files, **hoặc**
    - `subadd-gui.exe`: bản portable, chạy luôn.
    - `subadd.exe`: bản dòng lệnh (tuỳ chọn).
 2. Mở app. Bộ cài đã kèm ffmpeg. **Bản portable chưa có ffmpeg?** SubAdd đề nghị tải giúp bạn (~120 MB, ffmpeg 9.1 của gyan.dev,
