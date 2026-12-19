@@ -190,9 +190,12 @@ pub fn lang_info(s: &str) -> Option<(&'static str, &'static str)> {
     LANGS.iter().find(|l| l.3.contains(&s.as_str())).map(|l| (l.0, crate::tr(l.1, l.2)))
 }
 
-/// "Show.E01.vi" → ("Show.E01", Some("vie")); hậu tố lạ ("X.2023") → (nguyên stem, None).
+/// "Show.E01.vi" → ("Show.E01", Some("vie")); cũng tách bằng _ - và dấu cách ("05_Vietnamese" → ("05", Some("vie")));
+/// hậu tố lạ ("X.2023") → (nguyên stem, None).
 fn detect_lang(stem: &str) -> (&str, Option<&'static str>) {
-    if let Some((base, suf)) = stem.rsplit_once('.')
+    const SEP: [char; 4] = ['.', '_', '-', ' '];
+    if let Some((base, suf)) = stem.rsplit_once(SEP)
+        && let base = base.trim_end_matches(SEP)
         && !base.is_empty()
         && let Some((code, _)) = lang_info(suf)
     {
@@ -360,6 +363,9 @@ mod tests {
         assert_eq!(detect_lang("Show.E01.ENG"), ("Show.E01", Some("eng")));
         assert_eq!(detect_lang("X.2023"), ("X.2023", None));
         assert_eq!(detect_lang("X"), ("X", None));
+        assert_eq!(detect_lang("05_Vietnamese"), ("05", Some("vie")));
+        assert_eq!(detect_lang("Show E01 - eng"), ("Show E01", Some("eng")));
+        assert_eq!(detect_lang("Show-2023"), ("Show-2023", None));
         assert_eq!(lang_info("vietsub"), Some(("vie", "Tiếng Việt")));
         assert_eq!(lang_info("VN"), Some(("vie", "Tiếng Việt")));
         assert_eq!(lang_info("english").map(|l| l.0), Some("eng"));

@@ -344,12 +344,12 @@ fn ffmpeg_args(job: &Job, probe: &Probe, opts: &Options, tmp: &Path) -> Vec<OsSt
     if opts.set_default {
         push!("-disposition:s", "0", "-disposition:s:0", "default");
     }
+    // Sub chưa rõ ngôn ngữ coi là ngôn ngữ đã chọn (như khi sắp xếp ở trên), không để track "und".
     for (k, s) in subs.iter().enumerate() {
-        if let Some(lang) = &s.lang {
-            push!(format!("-metadata:s:s:{k}"), format!("language={lang}"));
-            if let Some((_, title)) = lang_info(lang) {
-                push!(format!("-metadata:s:s:{k}"), format!("title={title}"));
-            }
+        let lang = s.lang.as_deref().unwrap_or(&opts.lang);
+        push!(format!("-metadata:s:s:{k}"), format!("language={lang}"));
+        if let Some((_, title)) = lang_info(lang) {
+            push!(format!("-metadata:s:s:{k}"), format!("title={title}"));
         }
     }
     push!("-max_muxing_queue_size", "4096", "-f", "matroska", tmp);
@@ -495,7 +495,8 @@ mod tests {
         let a = args("v.mp4", vec![track("v.srt", None, None)], &[(2, "mov_text"), (3, "dvb_teletext")], &Options::default());
         let want = format!(
             "{HEAD} -i v.mp4 -seek_timestamp 1 -i v.srt -map 0:v? -map 0:a? -map 1:0 -map 0:2 -map 0:t? -c copy -c:s:1 srt \
-             -disposition:s 0 -disposition:s:0 default {TAIL}"
+             -disposition:s 0 -disposition:s:0 default {} {TAIL}",
+            vie_meta(0) // sub chưa rõ ngôn ngữ → ngôn ngữ đã chọn
         );
         assert_eq!(a, want);
     }
