@@ -16,7 +16,7 @@ function render() {
   document.body.classList.toggle('is-empty', empty);
   document.body.classList.toggle('rail-closed', !ui.rail);
   renderTitlebar();
-  if (empty) return setHtml($('#empty'), emptyView());
+  if (empty) return renderEmpty();
   const focus = document.activeElement?.id;
   $('#rail').innerHTML = railView();
   $('#toolbar').innerHTML = toolbarView();
@@ -53,7 +53,24 @@ const emptyView = () => `
       <button class="btn lg" data-act="pick-files">${icon('file-plus', 18)}${esc(t('addFiles'))}</button>
     </div>
     <div class="dz-formats" aria-hidden="true">${['MKV', 'MP4', 'SRT', 'ASS', 'VTT', 'SUP'].map(f => `<span>${f}</span>`).join('')}</div>
+    <div class="dz-ff" id="dzFf"></div>
   </div>`;
+// Ô ffmpeg vẽ riêng: tiến độ tải đổi liên tục mà không vẽ lại (và chạy lại hiệu ứng) cả thẻ.
+function renderEmpty() {
+  setHtml($('#empty'), emptyView());
+  const st = S.state;
+  setHtml($('#dzFf'), st.tools.ok ? '' : ffProgress() || `<span class="ab-warn">${icon('triangle-alert', 16)}${esc(st.tools.message)}</span>${ffButton()}`);
+}
+
+// Thiếu ffmpeg: nút tải, hoặc thanh tiến độ khi đang tải (dùng ở màn hình trống và thanh dưới).
+const ffButton = () => `<button class="btn" data-act="get-ff">${icon('download', 16)}${esc(t('getFf'))}</button>`;
+function ffProgress() {
+  const dl = S.state.tools.downloading;
+  return dl == null ? '' : `<div class="ab-prog">
+      <div class="ab-line"><span class="ab-label">${icon('loader', 16, 'spin')}${esc(t('ffDl'))}</span><b class="ab-count">${Math.round(dl * 100)}%</b></div>
+      <div class="bar" role="progressbar" aria-valuenow="${Math.round(dl * 100)}"><i style="--p:${dl}"></i></div>
+    </div>`;
+}
 
 function railView() {
   const o = S.state.options, st = S.state, out = o.out_dir, dis = st.running || st.translating ? 'disabled' : '';
@@ -231,15 +248,18 @@ function actionView() {
   const { total, fin, frac } = progressInfo();
   const anyDone = st.jobs.some(j => j.status.kind === 'done');
   const started = st.running || fin > 0;
+  const dl = st.tools.downloading;
   const reason = !st.tools.ok ? st.tools.message : st.translating ? t('busyTranslating') : !ready ? t('nothingToDo') : '';
   const left = started
     ? `<div class="ab-prog">
         <div class="ab-line"><span class="ab-label">${st.running ? `${icon('loader', 16, 'spin')}${esc(t('muxing'))}` : `${icon('check-check', 16)}${esc(t('doneSummary', ...counts()))}`}</span><b class="ab-count">${fin}/${total}</b></div>
         <div class="bar" role="progressbar" aria-valuenow="${Math.round(frac * 100)}"><i style="--p:${frac}"></i></div>
       </div>`
+    : dl != null ? ffProgress()
     : `<div class="ab-ready">${!st.tools.ok ? `<span class="ab-warn">${icon('triangle-alert', 16)}${esc(st.tools.message)}</span>` : `<span class="ab-ic">${icon('film', 16)}</span><span>${esc(t('ready', ready))}</span>`}</div>`;
   return `${left}
     <div class="ab-btns">
+      ${!st.tools.ok && dl == null && !started ? ffButton() : ''}
       ${anyDone && !st.running ? `<button class="btn" data-act="open-out">${icon('folder-open', 16)}${esc(t('openOut'))}</button>` : ''}
       ${st.running ? `<button class="btn danger" id="btnCancel" data-act="cancel">${icon('square', 14)}${esc(t('cancel'))}</button>`
         : `<span class="tipwrap" ${reason ? `data-tip="${esc(reason)}"` : ''}><button class="btn primary lg" id="btnStart" data-act="start" ${reason ? 'disabled' : ''}>${icon('play', 16)}${esc(t('start'))}</button></span>`}
@@ -340,6 +360,7 @@ const A = {
   translate: el => openTranslate(el.dataset.i != null ? +el.dataset.i : null),
   notice: el => { ui.notice = ui.notice === el.dataset.v ? null : el.dataset.v; render(); },
   start: () => { S.tr.clear(); return call('start'); },
+  'get-ff': () => call('download_ffmpeg'),
   cancel: () => call('cancel'),
   'open-out': () => { $('#celebrate').hidden = true; return call('open_path', { path: outDir() }); },
   lang: el => switchLang(el.dataset.v),
@@ -410,7 +431,7 @@ function setDragging(v) {
   ui.dragging = v;
   document.body.classList.toggle('dragging', v);
   $('#dropOverlay').innerHTML = `<div class="drop-target">${icon('cloud-upload', 44)}<b>${esc(t('dropNow'))}</b></div>`;
-  if (!S.state.inputs.length) setHtml($('#empty'), emptyView());
+  if (!S.state.inputs.length) renderEmpty();
 }
 onDragDrop(p => {
   if (S.state.running || S.state.translating) return;

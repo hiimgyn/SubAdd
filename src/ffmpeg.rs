@@ -14,23 +14,28 @@ pub struct Tools {
 }
 
 impl Tools {
-    /// Thư mục exe trước, rồi PATH. Err là thông báo tiếng Việt.
+    /// Thư mục exe, rồi bản tự tải (`tools_dir`), rồi PATH. Err là thông báo theo ngôn ngữ giao diện.
     pub fn locate() -> Result<Tools, String> {
         let exe_dir = env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf));
         let path: Vec<PathBuf> = env::var_os("PATH").map(|p| env::split_paths(&p).collect()).unwrap_or_default();
-        let dirs: Vec<PathBuf> = exe_dir.into_iter().chain(path).collect();
+        let dirs: Vec<PathBuf> = exe_dir.into_iter().chain(tools_dir()).chain(path).collect();
         let find = |name: &str| {
             dirs.iter().map(|d| d.join(format!("{name}{}", env::consts::EXE_SUFFIX))).find(|p| p.is_file())
         };
         match (find("ffmpeg"), find("ffprobe")) {
             (Some(ffmpeg), Some(ffprobe)) => Ok(Tools { ffmpeg, ffprobe }),
             _ => Err(tr(
-                "Không tìm thấy ffmpeg/ffprobe. Đặt ffmpeg.exe và ffprobe.exe cạnh SubAdd hoặc cài vào PATH.",
-                "ffmpeg/ffprobe not found. Put ffmpeg.exe and ffprobe.exe next to SubAdd or add them to PATH.",
+                "Chưa có ffmpeg. Bấm Tải ffmpeg, hoặc đặt ffmpeg.exe và ffprobe.exe cạnh SubAdd.",
+                "ffmpeg is missing. Click Get ffmpeg, or put ffmpeg.exe and ffprobe.exe next to SubAdd.",
             )
             .into()),
         }
     }
+}
+
+/// Nơi SubAdd tự tải ffmpeg về: %LOCALAPPDATA%\SubAdd\ffmpeg.
+pub fn tools_dir() -> Option<PathBuf> {
+    env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("SubAdd").join("ffmpeg"))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

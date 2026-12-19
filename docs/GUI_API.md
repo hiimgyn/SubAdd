@@ -65,7 +65,7 @@ Mọi tên field JSON dưới đây là **snake_case**. Đường dẫn là chu�
       "key_url": "https://www.deepl.com/your-account/keys"  // nơi lấy key ("" nếu không cần)
     }]
   },
-  "tools": { "ok": true, "message": null },  // ok=false → message giải thích thiếu ffmpeg
+  "tools": { "ok": true, "message": null, "downloading": null },  // ok=false → message giải thích thiếu ffmpeg; downloading = 0..1 khi đang tự tải
   "running": false,                      // đang ghép
   "translating": false                   // đang dịch
 }
@@ -79,6 +79,7 @@ JobStatus: `{"kind":"pending"}` · `{"kind":"running","progress":0.42}` · `{"ki
 | Lệnh | Tham số | Trả về |
 |---|---|---|
 | `get_state` | – | AppState |
+| `download_ffmpeg` | – | AppState ngay; tải nền, tiến độ qua sự kiện `state` (`tools.downloading`), xong thì `tools.ok` |
 | `add_paths` | `paths: string[]` | AppState |
 | `pick_folders` / `pick_files` | – | AppState (hộp thoại hệ thống, rồi thêm) |
 | `clear_inputs` | – | AppState |

@@ -59,11 +59,9 @@ become selectable tracks.
    - `SubAdd_x.y.z_x64-setup.exe`: installer (no admin rights needed), **or**
    - `subadd-gui.exe`: portable, just run it.
    - `subadd.exe`: command-line version (optional).
-2. Install **ffmpeg** (includes ffprobe):
-   ```powershell
-   winget install Gyan.FFmpeg
-   ```
-   or put `ffmpeg.exe` and `ffprobe.exe` next to SubAdd.
+2. Run it. **No ffmpeg?** SubAdd offers to download it for you (~120 MB, ffmpeg 9.1 by gyan.dev,
+   pinned and SHA-256 verified) into `%LOCALAPPDATA%\SubAdd\ffmpeg`. The CLI does the same
+   automatically. Already have ffmpeg on `PATH` or next to the exe? It is used as is.
 
 Requires Windows 10/11 with WebView2 (already present on Windows 11 and up-to-date Windows 10).
 

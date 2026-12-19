@@ -1,9 +1,122 @@
-//! Tự cập nhật qua GitHub Releases (gọi curl.exe có sẵn trong Windows, không thêm dependency).
-use crate::tr;
+//! Tự cập nhật qua GitHub Releases và tự tải ffmpeg (gọi curl.exe/tar.exe có sẵn trong Windows).
+use crate::{Tools, tr};
 use std::ffi::OsString;
-use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::time::Duration;
+use std::{env, fs, thread};
+
+/// ffmpeg 9.1 "essentials" của gyan.dev, ghim phiên bản + SHA-256 (khớp digest trên GitHub và file .sha256 của gyan):
+/// máy chủ có bị tráo file cũng không lọt qua. Hai mirror cùng một file.
+// ponytail: bản ghim cũ dần theo thời gian; nâng URL + hash + size mỗi khi ra bản SubAdd mới.
+const FFMPEG_URLS: [&str; 2] = [
+    "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
+    "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip",
+];
+const FFMPEG_SHA256: &str = "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd";
+const FFMPEG_SIZE: u64 = 119_467_219;
+
+/// Tải ffmpeg + ffprobe vào `tools_dir()`. `progress(đã tải, tổng byte)`.
+pub fn download_ffmpeg(mut progress: impl FnMut(u64, u64)) -> Result<Tools, String> {
+    let fail = tr("Tải ffmpeg thất bại", "Failed to download ffmpeg");
+    let err = |e: String| format!("{fail}: {e}");
+    let dir = crate::tools_dir().ok_or_else(|| err("LOCALAPPDATA".into()))?;
+    fs::create_dir_all(&dir).map_err(|e| err(e.to_string()))?;
+    clean_stale(&dir);
+    // Tên tạm riêng theo tiến trình: GUI và CLI tải cùng lúc không ghi đè nhau.
+    let tag = format!("dl-{}", std::process::id());
+    let zip = format!("{tag}.zip");
+    let mut last = String::new();
+    for url in FFMPEG_URLS {
+        match fetch(&dir, &zip, url, &mut progress) {
+            Ok(()) => {
+                let r = install_zip(&dir, &zip, &tag);
+                let _ = fs::remove_file(dir.join(&zip));
+                return r.map_err(err);
+            }
+            Err(e) => last = e,
+        }
+    }
+    let _ = fs::remove_file(dir.join(&zip));
+    Err(err(last))
+}
+
+/// Xoá file/thư mục tạm "dl-*" bỏ dở hơn 1 giờ (app bị tắt giữa lúc tải).
+fn clean_stale(dir: &Path) {
+    for e in fs::read_dir(dir).into_iter().flatten().flatten() {
+        let old = e.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|d| d.as_secs() > 3600));
+        if old && e.file_name().to_string_lossy().starts_with("dl-") {
+            let p = e.path();
+            let _ = if p.is_dir() { fs::remove_dir_all(&p) } else { fs::remove_file(&p) };
+        }
+    }
+}
+
+/// curl tải `url` về `dir/zip` (đường dẫn tương đối, cwd = dir: tránh lỗi tên người dùng có dấu), rồi kiểm SHA-256.
+fn fetch(dir: &Path, zip: &str, url: &str, progress: &mut impl FnMut(u64, u64)) -> Result<(), String> {
+    let mut c = curl();
+    // Treo mạng: huỷ nếu dưới 1 KB/s suốt 60 s.
+    c.args(["-fsSL", "--connect-timeout", "20", "--speed-limit", "1024", "--speed-time", "60", "-o", zip, url])
+        .current_dir(dir)
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+    let mut child = c.spawn().map_err(|e| format!("curl: {e}"))?;
+    let status = loop {
+        if let Some(s) = child.try_wait().map_err(|e| e.to_string())? {
+            break s;
+        }
+        progress(fs::metadata(dir.join(zip)).map_or(0, |m| m.len()), FFMPEG_SIZE);
+        thread::sleep(Duration::from_millis(300));
+    };
+    if !status.success() {
+        let mut e = String::new();
+        let _ = child.stderr.take().map(|mut s| s.read_to_string(&mut e));
+        return Err(e.trim().to_string());
+    }
+    progress(FFMPEG_SIZE, FFMPEG_SIZE);
+    if sha256(&dir.join(zip))? != FFMPEG_SHA256 {
+        return Err(tr("sai mã kiểm tra SHA-256", "SHA-256 mismatch").into());
+    }
+    Ok(())
+}
+
+fn sha256(p: &Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    let mut f = fs::File::open(p).map_err(|e| e.to_string())?;
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        match f.read(&mut buf).map_err(|e| e.to_string())? {
+            0 => break,
+            n => h.update(&buf[..n]),
+        }
+    }
+    Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// Chỉ giải nén bin\ffmpeg.exe + bin\ffprobe.exe bằng tar.exe có sẵn trong Windows, rồi chuyển vào `dir`.
+fn install_zip(dir: &Path, zip: &str, tag: &str) -> Result<Tools, String> {
+    let x = dir.join(tag);
+    let _ = fs::remove_dir_all(&x);
+    fs::create_dir_all(&x).map_err(|e| e.to_string())?;
+    let tar = PathBuf::from(env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into())).join("System32").join("tar.exe");
+    let mut c = Command::new(tar);
+    c.args(["-xf", zip, "-C", tag, "*/bin/ffmpeg.exe", "*/bin/ffprobe.exe"]).current_dir(dir);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let out = c.output().map_err(|e| format!("tar: {e}"))?;
+    let bin = fs::read_dir(&x).ok().into_iter().flatten().flatten().map(|e| e.path().join("bin")).find(|b| b.join("ffprobe.exe").is_file());
+    let moved = match (out.status.success(), bin) {
+        (true, Some(bin)) => ["ffmpeg.exe", "ffprobe.exe"].iter().try_for_each(|n| fs::rename(bin.join(n), dir.join(n))).map_err(|e| e.to_string()),
+        _ => Err(format!("tar: {}", String::from_utf8_lossy(&out.stderr).trim())),
+    };
+    let _ = fs::remove_dir_all(&x);
+    moved.map(|()| Tools { ffmpeg: dir.join("ffmpeg.exe"), ffprobe: dir.join("ffprobe.exe") })
+}
 
 pub const REPO: &str = "hiimgyn/SubAdd";
 
@@ -62,7 +175,11 @@ fn fetch_latest(repo: &str) -> Result<Release, String> {
 
 fn download(url: &str, dest: &Path) -> Result<(), String> {
     let mut cmd = curl();
-    cmd.args(["-fsSL", "--max-time", "300", "-H", "User-Agent: SubAdd-updater", "-o"]).arg(dest).arg(url);
+    // cwd = thư mục đích + tên tương đối: curl.exe không chắc đọc đúng đường dẫn có dấu.
+    cmd.args(["-fsSL", "--connect-timeout", "20", "--speed-limit", "1024", "--speed-time", "60", "-H", "User-Agent: SubAdd-updater", "-o"])
+        .arg(dest.file_name().unwrap_or_default())
+        .arg(url)
+        .current_dir(dest.parent().unwrap_or(Path::new(".")));
     run(cmd).map(drop).map_err(|e| format!("{}: {e}", tr("Tải bản cập nhật thất bại", "Download failed")))
 }
 
@@ -203,6 +320,15 @@ fn read_string(it: &mut impl Iterator<Item = char>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sha256_known_vector() {
+        let p = std::env::temp_dir().join(format!("subadd-sha-{}", std::process::id()));
+        fs::write(&p, b"abc").unwrap();
+        let h = sha256(&p);
+        fs::remove_file(&p).unwrap();
+        assert_eq!(h.unwrap(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    }
 
     // Hình dạng thật của https://api.github.com/repos/{repo}/releases/latest (rút gọn).
     const FIXTURE: &str = r#"{

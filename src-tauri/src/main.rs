@@ -214,6 +214,39 @@ async fn pick_out_dir(app: AppHandle) -> Res {
     .await
 }
 
+/// Tự tải ffmpeg (chạy nền); tiến độ đi qua `state.tools.downloading`.
+#[tauri::command]
+fn download_ffmpeg(app: AppHandle) -> Res {
+    {
+        let st = app.state::<Shared>();
+        let mut b = lock(&st);
+        if b.tools.is_ok() || b.tools_dl.is_some() {
+            return Ok(b.to_json());
+        }
+        b.tools_dl = Some(0.0);
+    }
+    let a = app.clone();
+    thread::spawn(move || {
+        let mut last = -1.0;
+        let r = update::download_ffmpeg(|got, total| {
+            let f = if total > 0 { got as f64 / total as f64 } else { 0.0 };
+            if f - last >= 0.01 {
+                last = f;
+                lock(&a.state::<Shared>()).tools_dl = Some(f);
+                emit_state(&a);
+            }
+        });
+        {
+            let st = a.state::<Shared>();
+            let mut b = lock(&st);
+            b.tools_dl = None;
+            b.tools = r;
+        }
+        emit_state(&a);
+    });
+    Ok(lock(&app.state::<Shared>()).to_json())
+}
+
 #[tauri::command]
 fn set_ui_lang(app: AppHandle, lang: String) -> Res {
     let l = Lang::from_code(&lang).ok_or_else(|| format!("{lang} (vi|en)"))?;
@@ -679,6 +712,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_state,
             add_paths,
+            download_ffmpeg,
             pick_folders,
             pick_files,
             clear_inputs,

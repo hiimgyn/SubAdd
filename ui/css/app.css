@@ -566,3 +566,8 @@ input[type=range]::-webkit-slider-thumb { appearance: none; width: 18px; height:
 .seg button:disabled { opacity: .5; cursor: not-allowed; }
 .drop-target > .ic { width: 84px; height: 84px; padding: 20px; border-radius: 50%; background: var(--grad); color: #fff; box-shadow: 0 10px 30px -6px rgba(115, 83, 204, .55); }
 .drop-target b { font-size: 20px; }
+
+/* Thiếu ffmpeg ở màn hình trống */
+.dz-ff:empty { display: none; }
+.dz-ff { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(460px, 100%); }
+.dz-ff .ab-prog { width: 100%; }

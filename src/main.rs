@@ -232,7 +232,7 @@ fn run_cli(args: Vec<String>) -> u8 {
     let mut jobs = plan.jobs;
     // Dry-run không cần ffmpeg, trừ khi phải đọc track sub trong video để dịch.
     let need_tools = !cli.dry_run || cli.translate.is_some();
-    let tools = match need_tools.then(Tools::locate).transpose() {
+    let tools = match need_tools.then(|| Tools::locate().or_else(|_| fetch_ffmpeg())).transpose() {
         Ok(t) => t,
         Err(e) => {
             eprintln!("{e}");
@@ -289,6 +289,21 @@ fn run_cli(args: Vec<String>) -> u8 {
 /// Dịch sub cho mỗi job chưa có sub ngôn ngữ `to`: nguồn là sub text đầu tiên của job, không có thì track text
 /// trong video (video chưa ghép được sub cũng thử cách này). Sub dịch được gắn vào job để ghép. Lỗi chỉ cảnh báo.
 /// dry_run: chỉ in việc sẽ làm (gắn SubTrack dự kiến để job vẫn được tính).
+/// Thiếu ffmpeg → tự tải về %LOCALAPPDATA%\SubAdd\ffmpeg, in tiến độ ra stderr.
+fn fetch_ffmpeg() -> Result<Tools, String> {
+    eprintln!("{}", tr("Chưa có ffmpeg — đang tải bản essentials (~120 MB)…", "ffmpeg not found — downloading the essentials build (~120 MB)…"));
+    let mut last = u64::MAX;
+    let r = subadd::update::download_ffmpeg(|got, total| {
+        let pct = (got * 100).checked_div(total).unwrap_or(0);
+        if pct != last {
+            last = pct;
+            eprint!("\r  {pct:>3}%  {} / {} MB", got >> 20, total >> 20);
+        }
+    });
+    eprintln!();
+    r
+}
+
 fn translate_jobs(tools: &Tools, jobs: &mut Vec<Job>, extra: &[PathBuf], to: &str, provider: Provider, cfg: &ProviderConfig, dry_run: bool) {
     jobs.extend(extra.iter().map(|v| Job { video: v.clone(), subs: Vec::new(), enabled: true }));
     let lang_name = lang_info(to).map_or(to, |l| l.1);

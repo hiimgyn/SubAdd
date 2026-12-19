@@ -30,6 +30,8 @@ pub struct Backend {
     pub key_hints: BTreeMap<String, String>,
     pub ui_lang: Lang,
     pub tools: Result<Tools, String>,
+    /// Some(0..=1) khi đang tự tải ffmpeg.
+    pub tools_dl: Option<f64>,
     pub running: bool,
     pub translating: bool,
     pub cancel: Arc<AtomicBool>,
@@ -186,6 +188,7 @@ impl Backend {
                 .and_then(Lang::from_code)
                 .unwrap_or(system),
             tools,
+            tools_dl: None,
             running: false,
             translating: false,
             cancel: Arc::new(AtomicBool::new(false)),
@@ -249,7 +252,7 @@ impl Backend {
                 "set_default": self.opts.set_default,
             },
             "translate": {"provider": self.provider.code(), "to": self.to, "providers": self.providers_json()},
-            "tools": {"ok": self.tools.is_ok(), "message": self.tools.as_ref().err()},
+            "tools": {"ok": self.tools.is_ok(), "message": self.tools.as_ref().err(), "downloading": self.tools_dl},
             "running": self.running,
             "translating": self.translating,
         })
@@ -513,7 +516,7 @@ mod tests {
             Provider::ALL.len()
         );
         assert_eq!(v["translate"]["providers"][0]["has_key"], false);
-        assert_eq!(v["tools"], json!({"ok": false, "message": "no ffmpeg"}));
+        assert_eq!(v["tools"], json!({"ok": false, "message": "no ffmpeg", "downloading": null}));
         assert_eq!(v["mode"], "sorted"); // plan rỗng
         assert!(v["jobs"][0]["subs"][0]["charenc"].is_null());
     }

@@ -58,11 +58,9 @@ rồi cầu cho dấu tiếng Việt không bị lỗi: mệt. SubAdd làm tất
    - `SubAdd_x.y.z_x64-setup.exe`: bộ cài (không cần quyền admin), **hoặc**
    - `subadd-gui.exe`: bản portable, chạy luôn.
    - `subadd.exe`: bản dòng lệnh (tuỳ chọn).
-2. Cài **ffmpeg** (đã gồm ffprobe):
-   ```powershell
-   winget install Gyan.FFmpeg
-   ```
-   hoặc đặt `ffmpeg.exe` và `ffprobe.exe` cạnh SubAdd.
+2. Mở app. **Chưa có ffmpeg?** SubAdd đề nghị tải giúp bạn (~120 MB, ffmpeg 9.1 của gyan.dev,
+   ghim phiên bản và kiểm SHA-256) vào `%LOCALAPPDATA%\SubAdd\ffmpeg`. Bản CLI tự tải luôn.
+   Máy đã có ffmpeg trong `PATH` hoặc cạnh file exe thì dùng luôn bản đó.
 
 Cần Windows 10/11 có WebView2 (Windows 11 và Windows 10 cập nhật đều có sẵn).
 

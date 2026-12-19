@@ -79,7 +79,7 @@ function snap() {
   s.jobs.forEach(j => j.subs.forEach(x => (x.lang_title = title(x.lang))));
   s.translate.providers = structuredClone(PROVS);
   s.translate.providers[0].label = tr('Google Dịch', 'Google Translate');
-  if (!s.tools.ok) s.tools.message = tr('Không tìm thấy ffmpeg — đặt ffmpeg.exe cạnh SubAdd.exe.', 'ffmpeg not found — put ffmpeg.exe next to SubAdd.exe.');
+  if (!s.tools.ok) s.tools.message = tr('Chưa có ffmpeg. Bấm Tải ffmpeg, hoặc đặt ffmpeg.exe và ffprobe.exe cạnh SubAdd.', 'ffmpeg is missing. Click Get ffmpeg, or put ffmpeg.exe and ffprobe.exe next to SubAdd.');
   return s;
 }
 
@@ -206,6 +206,15 @@ const C = {
   pick_out_dir: async () => { await sleep(300); st.options.out_dir = 'E:\\Videos\\Frieren (subbed)'; return snap(); },
   set_ui_lang: ({ lang }) => { st.ui_lang = lang; return snap(); },
   set_translate: ({ provider, to }) => { if (provider) st.translate.provider = provider; if (to) st.translate.to = to; return snap(); },
+  download_ffmpeg: () => {
+    st.tools.downloading = 0;
+    const t = setInterval(() => {
+      st.tools.downloading = Math.min(1, st.tools.downloading + 0.04);
+      if (st.tools.downloading >= 1) { clearInterval(t); st.tools = { ok: true, message: null, downloading: null }; }
+      emit('state', snap());
+    }, 150);
+    return snap();
+  },
   start: () => {
     if (!st.tools.ok) throw snap().tools.message;
     st.jobs.forEach(j => j.enabled && (j.status = { kind: 'pending' }));
