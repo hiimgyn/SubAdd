@@ -5,3 +5,4 @@ node_modules/
 *.part
 *.old
 *.new
+/src-tauri/ffmpeg

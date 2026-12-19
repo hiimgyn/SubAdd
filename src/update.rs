@@ -18,10 +18,16 @@ const FFMPEG_SHA256: &str = "b9bbbb3acece000cbeec994f856649354e52c773807841e7890
 const FFMPEG_SIZE: u64 = 119_467_219;
 
 /// Tải ffmpeg + ffprobe vào `tools_dir()`. `progress(đã tải, tổng byte)`.
-pub fn download_ffmpeg(mut progress: impl FnMut(u64, u64)) -> Result<Tools, String> {
+pub fn download_ffmpeg(progress: impl FnMut(u64, u64)) -> Result<Tools, String> {
+    let dir = crate::tools_dir().ok_or_else(|| format!("{}: LOCALAPPDATA", tr("Tải ffmpeg thất bại", "Failed to download ffmpeg")))?;
+    download_ffmpeg_to(&dir, progress)
+}
+
+/// Tải ffmpeg + ffprobe vào `dir` (cũng dùng lúc build bộ cài: examples/fetch_ffmpeg.rs).
+pub fn download_ffmpeg_to(dir: &Path, mut progress: impl FnMut(u64, u64)) -> Result<Tools, String> {
     let fail = tr("Tải ffmpeg thất bại", "Failed to download ffmpeg");
     let err = |e: String| format!("{fail}: {e}");
-    let dir = crate::tools_dir().ok_or_else(|| err("LOCALAPPDATA".into()))?;
+    let dir = dir.to_path_buf();
     fs::create_dir_all(&dir).map_err(|e| err(e.to_string()))?;
     clean_stale(&dir);
     // Tên tạm riêng theo tiến trình: GUI và CLI tải cùng lúc không ghi đè nhau.

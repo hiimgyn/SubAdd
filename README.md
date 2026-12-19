@@ -56,10 +56,10 @@ become selectable tracks.
 ## Install
 
 1. Download from [**Releases**](https://github.com/hiimgyn/SubAdd/releases/latest):
-   - `SubAdd_x.y.z_x64-setup.exe`: installer (no admin rights needed), **or**
+   - `SubAdd_x.y.z_x64-setup.exe`: installer (no admin rights needed), **ffmpeg included**, **or**
    - `subadd-gui.exe`: portable, just run it.
    - `subadd.exe`: command-line version (optional).
-2. Run it. **No ffmpeg?** SubAdd offers to download it for you (~120 MB, ffmpeg 9.1 by gyan.dev,
+2. Run it. The installer already ships ffmpeg. **Portable exe without ffmpeg?** SubAdd offers to download it for you (~120 MB, ffmpeg 9.1 by gyan.dev,
    pinned and SHA-256 verified) into `%LOCALAPPDATA%\SubAdd\ffmpeg`. The CLI does the same
    automatically. Already have ffmpeg on `PATH` or next to the exe? It is used as is.
 
@@ -115,7 +115,8 @@ Run `subadd --help` for the full list of options and environment variables.
 # Rust 1.85+ (edition 2024), Node.js 18+
 cargo test --workspace                       # library, CLI, end-to-end tests (needs ffmpeg)
 cargo build --release -p subadd              # CLI  -> target\release\subadd.exe
-npx @tauri-apps/cli@2 build                  # GUI  -> target\release\subadd-gui.exe + installer
+npx @tauri-apps/cli@2 build --config src-tauri/tauri.bundle.json
+                                             # GUI  -> target\release\subadd-gui.exe + installer (with ffmpeg)
 ```
 
 The UI is plain HTML/CSS/JS in `ui/`. Open `ui/index.html` through any static server to work on it
@@ -124,3 +125,4 @@ with a mock backend, no Rust build needed.
 ## License
 
 [GPL-3.0](LICENSE) © hiimgyn. Icons: [Lucide](https://lucide.dev) (ISC).
+The installer bundles [FFmpeg](https://ffmpeg.org) 9.1 (GPL-3.0, build and source: [gyan.dev](https://www.gyan.dev/ffmpeg/builds/)).

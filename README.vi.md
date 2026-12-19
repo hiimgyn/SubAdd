@@ -55,10 +55,10 @@ rồi cầu cho dấu tiếng Việt không bị lỗi: mệt. SubAdd làm tất
 ## Cài đặt
 
 1. Tải ở trang [**Releases**](https://github.com/hiimgyn/SubAdd/releases/latest):
-   - `SubAdd_x.y.z_x64-setup.exe`: bộ cài (không cần quyền admin), **hoặc**
+   - `SubAdd_x.y.z_x64-setup.exe`: bộ cài (không cần quyền admin), **có sẵn ffmpeg**, **hoặc**
    - `subadd-gui.exe`: bản portable, chạy luôn.
    - `subadd.exe`: bản dòng lệnh (tuỳ chọn).
-2. Mở app. **Chưa có ffmpeg?** SubAdd đề nghị tải giúp bạn (~120 MB, ffmpeg 9.1 của gyan.dev,
+2. Mở app. Bộ cài đã kèm ffmpeg. **Bản portable chưa có ffmpeg?** SubAdd đề nghị tải giúp bạn (~120 MB, ffmpeg 9.1 của gyan.dev,
    ghim phiên bản và kiểm SHA-256) vào `%LOCALAPPDATA%\SubAdd\ffmpeg`. Bản CLI tự tải luôn.
    Máy đã có ffmpeg trong `PATH` hoặc cạnh file exe thì dùng luôn bản đó.
 
@@ -114,7 +114,8 @@ Chạy `subadd --help` để xem đủ tuỳ chọn và biến môi trường.
 # Rust 1.85+ (edition 2024), Node.js 18+
 cargo test --workspace                       # test thư viện, CLI, end-to-end (cần ffmpeg)
 cargo build --release -p subadd              # CLI  -> target\release\subadd.exe
-npx @tauri-apps/cli@2 build                  # GUI  -> target\release\subadd-gui.exe + bộ cài
+npx @tauri-apps/cli@2 build --config src-tauri/tauri.bundle.json
+                                             # GUI  -> target\release\subadd-gui.exe + bộ cài (kèm ffmpeg)
 ```
 
 Giao diện là HTML/CSS/JS thuần trong `ui/`. Mở `ui/index.html` qua static server bất kỳ để sửa
@@ -123,3 +124,4 @@ giao diện với backend giả lập, không cần build Rust.
 ## Giấy phép
 
 [GPL-3.0](LICENSE) © hiimgyn. Icon: [Lucide](https://lucide.dev) (ISC).
+Bộ cài kèm [FFmpeg](https://ffmpeg.org) 9.1 (GPL-3.0, bản build và mã nguồn: [gyan.dev](https://www.gyan.dev/ffmpeg/builds/)).

@@ -1,0 +1,11 @@
+{
+  "build": {
+    "beforeBuildCommand": "cargo run -q -p subadd --example fetch_ffmpeg"
+  },
+  "bundle": {
+    "resources": {
+      "ffmpeg/ffmpeg.exe": "ffmpeg.exe",
+      "ffmpeg/ffprobe.exe": "ffprobe.exe"
+    }
+  }
+}

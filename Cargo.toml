@@ -3,7 +3,7 @@ members = [".", "src-tauri"]
 resolver = "3"
 
 [workspace.package]
-version = "1.0.1"
+version = "1.0.0"
 authors = ["hiimgyn"]
 license = "GPL-3.0-only"
 repository = "https://github.com/hiimgyn/SubAdd"
