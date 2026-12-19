@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180">
+  <title>Translate subtitles</title>
+  <defs>
+    <radialGradient id="tr-halo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#E4DAFD"/>
+      <stop offset="1" stop-color="#E4DAFD" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tr-violet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B9A3F5"/>
+      <stop offset="1" stop-color="#8A6BDD"/>
+    </linearGradient>
+    <linearGradient id="tr-mint" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7DD3A5"/>
+      <stop offset="1" stop-color="#4FAF7D"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="120" cy="90" r="86" fill="url(#tr-halo)"/>
+
+  <!-- source bubble -->
+  <path d="M42 30h60a18 18 0 0 1 18 18v26a18 18 0 0 1-18 18H62l-16 14v-14.6A18 18 0 0 1 24 74V48a18 18 0 0 1 18-18z" fill="url(#tr-violet)"/>
+  <text x="72" y="74" text-anchor="middle" fill="#fff" font-family="'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif" font-size="34" font-weight="700">Aa</text>
+
+  <!-- target bubble (glass) -->
+  <path d="M138 82h60a18 18 0 0 1 18 18v26a18 18 0 0 1-18 18v14.6L182 144h-44a18 18 0 0 1-18-18v-26a18 18 0 0 1 18-18z" fill="#fff" fill-opacity=".85" stroke="#fff" stroke-width="1.5"/>
+  <path d="M138 82h60a18 18 0 0 1 18 18v26a18 18 0 0 1-18 18v14.6L182 144h-44a18 18 0 0 1-18-18v-26a18 18 0 0 1 18-18z" fill="none" stroke="#CBBDF8" stroke-width="1.5" stroke-opacity=".7"/>
+  <text x="152" y="125" text-anchor="middle" fill="#7353CC" font-family="'Microsoft YaHei UI','Microsoft YaHei','Yu Gothic UI','Noto Sans CJK SC','PingFang SC',sans-serif" font-size="28" font-weight="700">文</text>
+  <text x="188" y="125" text-anchor="middle" fill="#E8A85B" font-family="'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif" font-size="30" font-weight="700">Ă</text>
+
+  <!-- arrows -->
+  <g fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M136 46q34-4 46 22" stroke="url(#tr-mint)"/>
+    <path d="M172 62l10 6 4-11" stroke="#5BBF8A"/>
+    <path d="M102 136q-34 4-46-22" stroke="#CBBDF8"/>
+    <path d="M66 120l-10-6-4 11" stroke="#CBBDF8"/>
+  </g>
+
+  <!-- sparkles -->
+  <path d="M210 30Q210 36 216 36Q210 36 210 42Q210 36 204 36Q210 36 210 30z" fill="#E06C8A"/>
+  <path d="M30 128Q30 133 35 133Q30 133 30 138Q30 133 25 133Q30 133 30 128z" fill="#E8A85B"/>
+  <circle cx="128" cy="20" r="2.5" fill="#B9A3F5"/>
+  <circle cx="222" cy="70" r="2.5" fill="#5BBF8A"/>
+  <circle cx="96" cy="160" r="2.5" fill="#E06C8A"/>
+</svg>

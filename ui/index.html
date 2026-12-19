@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SubAdd</title>
+  <link rel="icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="is-loading">
+  <div id="bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+
+  <header id="titlebar" data-tauri-drag-region>
+    <div class="tb-brand" data-tauri-drag-region>
+      <img src="assets/logo.svg" alt="" width="22" height="22" data-tauri-drag-region>
+      <span class="tb-name" data-tauri-drag-region>SubAdd</span>
+      <span class="tb-ver" id="tbVer" data-tauri-drag-region></span>
+    </div>
+    <div class="tb-fill" data-tauri-drag-region></div>
+    <div class="tb-right">
+      <button id="updPill" class="upd-pill" hidden data-act="update-pop"></button>
+      <div class="seg seg-sm" role="radiogroup" aria-label="Language">
+        <button role="radio" data-act="lang" data-v="vi">VI</button>
+        <button role="radio" data-act="lang" data-v="en">EN</button>
+      </div>
+      <div class="win-btns">
+        <button class="win-btn" id="wMin" data-act="win-min"></button>
+        <button class="win-btn" id="wMax" data-act="win-max"></button>
+        <button class="win-btn close" id="wClose" data-act="win-close"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app">
+    <section id="empty" class="dropzone"></section>
+    <aside id="rail" class="glass"></aside>
+    <section id="main" class="glass">
+      <div id="toolbar"></div>
+      <div id="list" role="list"></div>
+      <div id="notices"></div>
+    </section>
+    <footer id="actionbar" class="glass"></footer>
+  </main>
+
+  <div id="dropOverlay" aria-hidden="true"></div>
+  <div id="celebrate" hidden></div>
+  <div id="menu" class="menu" hidden></div>
+  <div id="tip" role="tooltip" hidden></div>
+  <div id="toasts" aria-live="polite"></div>
+  <dialog id="preview" class="dlg dlg-preview"></dialog>
+  <dialog id="translate" class="dlg dlg-translate"></dialog>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+  <title>Drop folders or videos here</title>
+  <defs>
+    <radialGradient id="dh-halo" cx=".5" cy=".45" r=".5">
+      <stop offset="0" stop-color="#E4DAFD"/>
+      <stop offset="1" stop-color="#E4DAFD" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dh-violet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B9A3F5"/>
+      <stop offset="1" stop-color="#8A6BDD"/>
+    </linearGradient>
+    <linearGradient id="dh-folder" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#CDBDF9"/>
+      <stop offset="1" stop-color="#9E83E9"/>
+    </linearGradient>
+    <linearGradient id="dh-peach" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F6CB98"/>
+      <stop offset="1" stop-color="#E8A85B"/>
+    </linearGradient>
+    <linearGradient id="dh-mint" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7DD3A5"/>
+      <stop offset="1" stop-color="#4FAF7D"/>
+    </linearGradient>
+    <path id="dh-star" d="M0-6Q0 0 6 0Q0 0 0 6Q0 0-6 0Q0 0 0-6z"/>
+  </defs>
+
+  <circle cx="160" cy="116" r="112" fill="url(#dh-halo)"/>
+  <rect x="200" y="22" width="92" height="70" rx="16" transform="rotate(10 246 57)" fill="#fff" fill-opacity=".45" stroke="#fff" stroke-width="1.5"/>
+  <rect x="22" y="40" width="70" height="54" rx="14" transform="rotate(-12 57 67)" fill="#fff" fill-opacity=".35" stroke="#fff" stroke-width="1.5"/>
+
+  <!-- drop tray + film strip -->
+  <rect x="40" y="160" width="240" height="60" rx="20" fill="#fff" fill-opacity=".55" stroke="#A68BEE" stroke-width="2" stroke-dasharray="7 7" stroke-linecap="round"/>
+  <rect x="62" y="175" width="196" height="30" rx="7" fill="url(#dh-violet)"/>
+  <g fill="#fff" fill-opacity=".85">
+    <rect x="69" y="178" width="7" height="4" rx="1.5"/><rect x="84" y="178" width="7" height="4" rx="1.5"/><rect x="99" y="178" width="7" height="4" rx="1.5"/><rect x="114" y="178" width="7" height="4" rx="1.5"/><rect x="129" y="178" width="7" height="4" rx="1.5"/><rect x="144" y="178" width="7" height="4" rx="1.5"/><rect x="159" y="178" width="7" height="4" rx="1.5"/><rect x="174" y="178" width="7" height="4" rx="1.5"/><rect x="189" y="178" width="7" height="4" rx="1.5"/><rect x="204" y="178" width="7" height="4" rx="1.5"/><rect x="219" y="178" width="7" height="4" rx="1.5"/><rect x="234" y="178" width="7" height="4" rx="1.5"/><rect x="249" y="178" width="5" height="4" rx="1.5"/>
+    <rect x="69" y="198" width="7" height="4" rx="1.5"/><rect x="84" y="198" width="7" height="4" rx="1.5"/><rect x="99" y="198" width="7" height="4" rx="1.5"/><rect x="114" y="198" width="7" height="4" rx="1.5"/><rect x="129" y="198" width="7" height="4" rx="1.5"/><rect x="144" y="198" width="7" height="4" rx="1.5"/><rect x="159" y="198" width="7" height="4" rx="1.5"/><rect x="174" y="198" width="7" height="4" rx="1.5"/><rect x="189" y="198" width="7" height="4" rx="1.5"/><rect x="204" y="198" width="7" height="4" rx="1.5"/><rect x="219" y="198" width="7" height="4" rx="1.5"/><rect x="234" y="198" width="7" height="4" rx="1.5"/><rect x="249" y="198" width="5" height="4" rx="1.5"/>
+  </g>
+  <g fill="#EDE6FE">
+    <rect x="68" y="185" width="42" height="10" rx="3"/><rect x="116" y="185" width="42" height="10" rx="3" fill="#FBE3C6"/><rect x="164" y="185" width="42" height="10" rx="3"/><rect x="212" y="185" width="40" height="10" rx="3" fill="#CDEFD9"/>
+  </g>
+
+  <!-- motion trails -->
+  <g fill="none" stroke="#B9A3F5" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.5 7">
+    <path d="M86 138Q92 152 106 160"/>
+    <path d="M256 136Q252 150 238 160"/>
+  </g>
+
+  <!-- folder -->
+  <g transform="rotate(-9 74 104)">
+    <path d="M36 82a9 9 0 0 1 9-9h20l9 8h37a9 9 0 0 1 9 9v42a9 9 0 0 1-9 9H45a9 9 0 0 1-9-9z" fill="#8A6BDD"/>
+    <rect x="46" y="80" width="56" height="34" rx="4" fill="#fff"/>
+    <rect x="54" y="88" width="30" height="4" rx="2" fill="#D6C9FA"/>
+    <rect x="54" y="96" width="20" height="4" rx="2" fill="#D6C9FA"/>
+    <rect x="36" y="96" width="84" height="45" rx="9" fill="url(#dh-folder)"/>
+    <rect x="46" y="104" width="22" height="4" rx="2" fill="#fff" fill-opacity=".7"/>
+  </g>
+
+  <!-- video card -->
+  <g transform="rotate(4 166 88)">
+    <rect x="113" y="46" width="112" height="94" rx="15" fill="#8A6BDD" fill-opacity=".16"/>
+    <rect x="110" y="40" width="112" height="94" rx="15" fill="#fff"/>
+    <rect x="118" y="48" width="96" height="58" rx="9" fill="url(#dh-violet)"/>
+    <path d="M161 66v22l18-11z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+    <rect x="132" y="113" width="68" height="6" rx="3" fill="#8A6BDD"/>
+    <rect x="146" y="123" width="40" height="6" rx="3" fill="#CBBDF8"/>
+  </g>
+
+  <!-- subtitle bubbles -->
+  <g>
+    <path d="M232 42h46a14 14 0 0 1 14 14v8a14 14 0 0 1-14 14h-36l-10 9v-9a14 14 0 0 1-14-14v-8a14 14 0 0 1 14-14z" fill="url(#dh-peach)"/>
+    <rect x="232" y="53" width="40" height="5" rx="2.5" fill="#fff"/>
+    <rect x="232" y="62" width="26" height="5" rx="2.5" fill="#fff" fill-opacity=".8"/>
+  </g>
+  <g>
+    <path d="M250 96h34a12 12 0 0 1 12 12v4a12 12 0 0 1-12 12h-2v8l-9-8h-23a12 12 0 0 1-12-12v-4a12 12 0 0 1 12-12z" fill="#fff" fill-opacity=".9" stroke="#fff" stroke-width="1.5"/>
+    <rect x="250" y="105" width="30" height="5" rx="2.5" fill="url(#dh-mint)"/>
+    <rect x="250" y="114" width="18" height="5" rx="2.5" fill="#B5E5CB"/>
+  </g>
+
+  <!-- drop cue -->
+  <circle cx="160" cy="160" r="15" fill="url(#dh-mint)" stroke="#fff" stroke-width="3"/>
+  <path d="M160 152.5v14M154 161l6 6 6-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- sparkles -->
+  <use href="#dh-star" x="30" y="132" fill="#E06C8A"/>
+  <use href="#dh-star" x="300" y="150" fill="#B9A3F5" transform="scale(1)"/>
+  <use href="#dh-star" x="104" y="24" fill="#E8A85B"/>
+  <circle cx="212" cy="20" r="3" fill="#5BBF8A"/>
+  <circle cx="20" cy="104" r="2.5" fill="#B9A3F5"/>
+  <circle cx="298" cy="92" r="2.5" fill="#E06C8A"/>
+</svg>

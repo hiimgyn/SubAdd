@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 436 128">
+  <title>SubAdd</title>
+  <g transform="scale(.5)">
+  <defs>
+    <linearGradient id="wm-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B9A3F5"/><stop offset="1" stop-color="#8A6BDD"/></linearGradient>
+    <linearGradient id="wm-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="wm-ink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A68BEE"/><stop offset="1" stop-color="#7353CC"/></linearGradient>
+    <mask id="wm-holes"><rect width="256" height="256" fill="#fff"/><g fill="#000">
+      <rect x="58" y="56" width="14" height="16" rx="4"/><rect x="58" y="88" width="14" height="16" rx="4"/><rect x="58" y="120" width="14" height="16" rx="4"/>
+      <rect x="184" y="56" width="14" height="16" rx="4"/><rect x="184" y="88" width="14" height="16" rx="4"/><rect x="184" y="120" width="14" height="16" rx="4"/></g></mask>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#wm-bg)"/>
+  <path d="M56 0h144a56 56 0 0 1 56 56v40Q128 132 0 96V56A56 56 0 0 1 56 0z" fill="url(#wm-gloss)"/>
+  <rect x="2" y="2" width="252" height="252" rx="54" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="4"/>
+  <rect x="44" y="40" width="168" height="112" rx="22" fill="#fff" mask="url(#wm-holes)"/>
+  <path d="M116 78v36l32-18z" fill="url(#wm-ink)" stroke="url(#wm-ink)" stroke-width="12" stroke-linejoin="round"/>
+  <rect x="60" y="170" width="136" height="20" rx="10" fill="#fff"/>
+  <rect x="88" y="200" width="80" height="20" rx="10" fill="#fff" fill-opacity=".7"/>
+</g>
+  <text x="150" y="90" font-family="'Segoe UI Variable Display','Segoe UI',Inter,system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif" font-size="74" font-weight="700" letter-spacing="-1.5"><tspan fill="#2E2346">Sub</tspan><tspan fill="#7B5BD6">Add</tspan></text>
+</svg>

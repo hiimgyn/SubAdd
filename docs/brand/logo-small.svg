@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>SubAdd (16-24px pixel-fitted)</title>
+  <defs>
+    <linearGradient id="ss-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B09AF2"/><stop offset="1" stop-color="#8263D8"/></linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#ss-bg)"/>
+  <rect x="32" y="32" width="192" height="128" rx="24" fill="#fff"/>
+  <path d="M108 64v64l56-32z" fill="#7353CC"/>
+  <rect x="48" y="176" width="160" height="16" rx="8" fill="#fff"/>
+  <rect x="80" y="208" width="96" height="16" rx="8" fill="#fff" fill-opacity=".75"/>
+</svg>
