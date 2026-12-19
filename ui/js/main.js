@@ -154,7 +154,9 @@ function rowView(j, i) {
   const ext = j.name.match(/\.[^.]+$/)?.[0] ?? '', stem = j.name.slice(0, j.name.length - ext.length);
   const th = S.thumbs.get(j.video);
   const tr = S.tr.get(i);
-  const detail = s.kind === 'failed' || s.kind === 'skipped' ? s.message
+  // Errors are long (ffmpeg stderr): a short "Error" pill, full text in the tooltip, click copies it.
+  const err = s.kind === 'failed' ? s.message : tr?.kind === 'failed' ? tr.message : '';
+  const detail = err ? '' : s.kind === 'skipped' ? s.message
     : tr && tr.kind !== 'done' ? (tr.kind === 'running' ? `${t('translatingJob')} ${Math.round(tr.progress * 100)}%` : tr.message) : '';
   const noSub = !j.subs.length;
   const hasText = j.subs.some(x => x.kind === 'text');
@@ -164,7 +166,9 @@ function rowView(j, i) {
     <button class="thumb" data-act="preview" data-i="${i}" data-thumb="${i}" aria-label="${esc(t('preview'))}" tabindex="-1">${th ? `<img src="${th}" alt="">` : '<span class="skel"></span>'}<span class="thumb-eye">${icon('eye', 18)}</span></button>
     <div class="jname">
       <div class="nm" title="${esc(j.video)}">${esc(stem)}<span class="ext">${esc(ext)}</span></div>
-      ${detail ? `<div class="detail ${s.kind === 'failed' || tr?.kind === 'failed' ? 'err' : ''}" title="${esc(detail)}">${esc(detail)}</div>` : ''}
+      <div class="emb" data-emb="${i}">${embView(j.video)}</div>
+      ${err ? errPill(err) : ''}
+      ${detail ? `<div class="detail" title="${esc(detail)}">${esc(detail)}</div>` : ''}
     </div>
     <span class="arrow" aria-hidden="true">${icon('arrow-right', 16)}</span>
     <div class="chips">${noSub ? `<span class="nosub-tag">${icon('triangle-alert', 14)}${esc(t('noSub'))}</span>` : j.subs.map((x, k) => chipView(x, i, k, busy)).join('')}</div>
@@ -177,6 +181,20 @@ function rowView(j, i) {
     <div class="stat-cell" data-stat="${i}">${statusView(s, tr)}</div>
     ${s.kind === 'running' ? `<div class="row-prog" style="--p:${s.progress}"></div>` : ''}
   </div>`;
+}
+
+function errPill(msg) {
+  return `<button class="err-pill" data-act="copy-err" data-copy="${esc(msg)}" data-tip="${esc(msg)}
+
+${esc(t('clickCopy'))}" aria-label="${esc(t('errLbl'))}: ${esc(msg)}">${icon('circle-alert', 13)}${esc(t('errLbl'))}${icon('copy', 11, 'err-copy')}</button>`;
+}
+
+// Badges for the subtitle tracks already inside the video (loaded with the thumbnail).
+export function embView(video) {
+  const e = S.emb.get(video);
+  if (!e?.length) return '';
+  return `<span class="emb-ic" data-tip="${esc(t('inVideo'))}">${icon('film', 12)}</span>` +
+    e.map(x => langBadge(x.lang, [x.title, x.codec].filter(Boolean).join(' · '))).join('');
 }
 
 function chipView(x, i, k, busy) {
@@ -198,7 +216,9 @@ function statusView(s, tr) {
     case 'running': return ring(s.progress, '', t('st_running'));
     case 'done': return `<span class="st ok" data-tip="${esc(t('st_done'))} · ${esc(s.output)}">${icon('circle-check', 20)}</span>`;
     case 'skipped': return `<span class="st skip" data-tip="${esc(t('st_skipped'))}: ${esc(s.message)}">${icon('skip-forward', 18)}</span>`;
-    case 'failed': return `<span class="st err" data-tip="${esc(t('st_failed'))}: ${esc(s.message)}">${icon('circle-alert', 20)}</span>`;
+    case 'failed': return `<span class="st err" data-act="copy-err" data-copy="${esc(s.message)}" data-tip="${esc(s.message)}
+
+${esc(t('clickCopy'))}">${icon('circle-alert', 20)}</span>`;
     case 'cancelled': return `<span class="st skip" data-tip="${esc(t('st_cancelled'))}">${icon('ban', 18)}</span>`;
     default: return S.state.running ? `<span class="st wait" data-tip="${esc(t('st_pending'))}"><i></i></span>` : '';
   }
@@ -286,12 +306,18 @@ function pump() {
     const video = queue.shift(), idx = S.state.jobs.findIndex(j => j.video === video);
     if (idx < 0) { pending.delete(video); continue; }
     active++;
-    call('thumbnail', { jobIndex: idx }).then(url => {
+    const at = () => S.state.jobs.findIndex(j => j.video === video);
+    const thumb = call('thumbnail', { jobIndex: idx }).then(url => {
       S.thumbs.set(video, url);
-      const el = document.querySelector(`#list [data-thumb="${S.state.jobs.findIndex(j => j.video === video)}"]`);
-      const sk = el?.querySelector('.skel');
+      const sk = document.querySelector(`#list [data-thumb="${at()}"] .skel`);
       if (sk) { const img = new Image(); img.alt = ''; img.src = url; img.className = 'fade-in'; sk.replaceWith(img); }
-    }).catch(() => {}).finally(() => { active--; pending.delete(video); pump(); });
+    }).catch(() => {});
+    const emb = S.emb.has(video) ? null : invoke('video_subs', { jobIndex: idx }).catch(() => []).then(list => {
+      S.emb.set(video, list);
+      const el = document.querySelector(`#list [data-emb="${at()}"]`);
+      if (el) el.innerHTML = embView(video);
+    });
+    Promise.all([thumb, emb]).finally(() => { active--; pending.delete(video); pump(); });
   }
 }
 
@@ -349,6 +375,7 @@ const A = {
   'opt-rec': el => call('set_recursive', { value: el.checked }),
   'opt-existing': el => call('set_options', { options: { existing: el.dataset.v } }),
   'pick-out': () => call('pick_out_dir'),
+  'copy-err': el => navigator.clipboard.writeText(el.dataset.copy).then(() => toast(t('copied'), 'success', 2000), e => toast(String(e))),
   'reset-out': () => call('set_options', { options: { out_dir: '' } }),
   all: el => call('set_all_enabled', { enabled: el.checked }),
   enable: el => call('set_job_enabled', { jobIndex: +el.dataset.i, enabled: el.checked }),

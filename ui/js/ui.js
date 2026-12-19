@@ -9,6 +9,7 @@ export const S = {
   state: null,
   tr: new Map(),        // job_index -> translate-status payload
   thumbs: new Map(),    // video path -> data URL
+  emb: new Map(),       // video path -> subtitle tracks already in the video [{index, lang, codec, title, text}]
   update: null,         // {version, page_url}
 };
 

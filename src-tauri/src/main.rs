@@ -605,6 +605,33 @@ async fn preview(
     .await
 }
 
+/// Các track sub có sẵn trong video (badge ở danh sách, so sánh trong xem nhanh).
+#[tauri::command]
+async fn video_subs(app: AppHandle, job_index: usize) -> Res {
+    blocking(move || {
+        let (tools, job) = tools_and_job(&app, job_index)?;
+        Ok(subadd::embedded_subs(&tools, &job.video)
+            .iter()
+            .map(|e| json!({"index": e.index, "lang": e.lang, "codec": e.codec, "title": e.title, "text": e.is_text()}))
+            .collect())
+    })
+    .await
+}
+
+/// Cue của một track sub text trong video (đọc cả file: vài giây với phim dài).
+#[tauri::command]
+async fn embedded_cues(app: AppHandle, job_index: usize, stream_index: u32) -> Res {
+    blocking(move || {
+        let (tools, job) = tools_and_job(&app, job_index)?;
+        let cues = subadd::read_embedded_cues(&tools, &job.video, stream_index)?;
+        Ok(cues
+            .iter()
+            .map(|c| json!({"start_ms": c.start_ms, "end_ms": c.end_ms, "text": c.text}))
+            .collect())
+    })
+    .await
+}
+
 #[tauri::command]
 async fn sub_cues(app: AppHandle, job_index: usize, sub_index: usize) -> Res {
     blocking(move || {
@@ -740,6 +767,8 @@ fn main() {
             video_info,
             preview,
             sub_cues,
+            video_subs,
+            embedded_cues,
             open_path,
             open_url,
             check_update,

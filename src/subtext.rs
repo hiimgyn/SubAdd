@@ -13,7 +13,7 @@ pub struct Cue {
     pub text: String,
 }
 
-/// Luồng phụ đề dạng text có sẵn trong video (để dịch hoặc xem).
+/// Luồng phụ đề có sẵn trong video (để dịch, xem hoặc hiện badge).
 #[derive(Debug, Clone, PartialEq)]
 pub struct EmbeddedSub {
     /// Chỉ số stream tuyệt đối (dùng với -map 0:<index>).
@@ -25,6 +25,13 @@ pub struct EmbeddedSub {
 }
 
 const TEXT_CODECS: &[&str] = &["subrip", "ass", "ssa", "webvtt", "mov_text", "text", "microdvd", "subviewer"];
+
+impl EmbeddedSub {
+    /// Sub dạng chữ (đọc được cue); còn lại là ảnh (PGS, VobSub, DVB).
+    pub fn is_text(&self) -> bool {
+        TEXT_CODECS.contains(&self.codec.as_str())
+    }
+}
 
 /// Đọc mọi định dạng text (srt/ass/ssa/vtt/microdvd, kể cả charenc) — qua ffmpeg chuyển sang SRT rồi parse.
 /// Áp dụng `sub.offset_ms`. Sub dạng ảnh (sup/idx) → Err.
@@ -47,8 +54,13 @@ pub fn read_cues(tools: &Tools, sub: &SubTrack) -> Result<Vec<Cue>, String> {
     Ok(cues)
 }
 
-/// Liệt kê luồng sub dạng text trong video (ffprobe).
+/// Luồng sub dạng text trong video.
 pub fn embedded_text_subs(tools: &Tools, video: &Path) -> Vec<EmbeddedSub> {
+    embedded_subs(tools, video).into_iter().filter(EmbeddedSub::is_text).collect()
+}
+
+/// Mọi luồng sub trong video (ffprobe); lỗi → rỗng.
+pub fn embedded_subs(tools: &Tools, video: &Path) -> Vec<EmbeddedSub> {
     let out = command(&tools.ffprobe)
         .args(["-v", "error", "-select_streams", "s", "-show_entries", "stream=index,codec_name:stream_tags=language,title", "-of", "json"])
         .arg(video)
@@ -65,11 +77,10 @@ fn parse_probe_json(s: &str) -> Vec<EmbeddedSub> {
         .into_iter()
         .flatten()
         .filter_map(|st| {
-            let codec = st["codec_name"].as_str().filter(|c| TEXT_CODECS.contains(c))?;
             Some(EmbeddedSub {
                 index: st["index"].as_u64()? as u32,
                 lang: tag(st, "language"),
-                codec: codec.into(),
+                codec: st["codec_name"].as_str()?.into(),
                 title: tag(st, "title"),
             })
         })
@@ -260,13 +271,16 @@ mod tests {
     fn probe_json() {
         let j = r#"{"streams":[{"index":2,"codec_name":"subrip","tags":{"language":"eng","title":"Full"}},
                    {"index":3,"codec_name":"hdmv_pgs_subtitle"},{"index":4,"codec_name":"ass"}]}"#;
+        let all = parse_probe_json(j);
         assert_eq!(
-            parse_probe_json(j),
+            all,
             vec![
                 EmbeddedSub { index: 2, lang: Some("eng".into()), codec: "subrip".into(), title: Some("Full".into()) },
+                EmbeddedSub { index: 3, lang: None, codec: "hdmv_pgs_subtitle".into(), title: None },
                 EmbeddedSub { index: 4, lang: None, codec: "ass".into(), title: None },
             ]
         );
+        assert_eq!(all.iter().map(EmbeddedSub::is_text).collect::<Vec<_>>(), [true, false, true]);
         assert!(parse_probe_json("not json").is_empty());
     }
 }

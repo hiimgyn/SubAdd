@@ -3,15 +3,17 @@ import { invoke } from './api.js';
 import { S, $, call, onState, esc, t, icon, langBadge, fmtTime, fmtOffset, toast } from './ui.js';
 
 const dlg = $('#preview');
-let P = null; // { job, video, sub, at, dur, cues, token, timer, active }
+let P = null; // { job, video, sub, at, dur, cues, token, timer, active, cmp, cmpCues, cmpLoading }
+const cmpCache = new Map(); // `${video}#${stream}` -> cues of a subtitle track inside the video
 
 export async function openPreview(job, sub = 0, focusOffset = false) {
   const j = S.state.jobs[job];
   if (!j) return;
-  P = { job, video: j.video, sub: j.subs.length ? Math.min(sub, j.subs.length - 1) : null, at: 0, dur: 0, cues: [], token: 0, active: -1 };
+  P = { job, video: j.video, sub: j.subs.length ? Math.min(sub, j.subs.length - 1) : null, at: 0, dur: 0, cues: [], token: 0, active: -1, cmp: null, cmpCues: [], cmpLoading: false };
   dlg.innerHTML = shell(j);
   dlg.showModal();
   renderSide();
+  if (!S.emb.has(j.video)) invoke('video_subs', { jobIndex: job }).catch(() => []).then(l => { S.emb.set(j.video, l); if (P?.video === j.video) renderSide(); });
   const info = await call('video_info', { jobIndex: job }).catch(() => null);
   if (!P) return;
   P.dur = info?.duration || 24 * 60;
@@ -32,7 +34,7 @@ const shell = j => `
   </div>
   <div class="pv-body">
     <div class="pv-stage">
-      <div class="pv-frame" id="pvFrame"><img id="pvImg" alt=""><span class="pv-spin">${icon('loader', 28, 'spin')}</span></div>
+      <div class="pv-frame" id="pvFrame"><img id="pvImg" alt=""><div class="pv-cmp" id="pvCmp" hidden></div><span class="pv-spin">${icon('loader', 28, 'spin')}</span></div>
       <div class="pv-timeline">
         <span class="pv-time" id="pvTime">0:00.0</span>
         <input type="range" autofocus id="pvSlider" min="0" max="1" step="0.1" value="0" aria-label="${esc(t('seek'))}">
@@ -54,11 +56,15 @@ function curSub() { return P.sub == null ? null : S.state.jobs[P.job]?.subs[P.su
 function renderSide() {
   const j = S.state.jobs[P.job], s = curSub(), off = s?.offset_ms ?? 0;
   const can = s && !S.state.running && !S.state.translating;
+  // Side-by-side columns when comparing against a track inside the video.
+  const two = !!(s?.kind === 'text' && P.cues.length && P.cmpCues.length);
+  const cmp = (S.emb.get(P.video) ?? []).find(x => x.index === P.cmp);
   $('#pvSide', dlg).innerHTML = `
     <div class="pv-subs" role="radiogroup" aria-label="${esc(t('subs'))}">
       ${j.subs.map((x, k) => `<button role="radio" class="pv-sub" data-pv="sub" data-v="${k}" aria-checked="${k === P.sub}" title="${esc(x.name)}">${langBadge(x.lang)}<span>${esc(x.name)}</span>${x.kind === 'image' ? icon('image', 13) : ''}</button>`).join('')}
       <button role="radio" class="pv-sub" data-pv="sub" data-v="" aria-checked="${P.sub == null}">${icon('ban', 14)}<span>${esc(t('noSubOpt'))}</span></button>
     </div>
+    ${cmpSelect()}
     <div class="pv-offset ${can ? '' : 'disabled'}">
       <div class="pv-off-head">${icon('timer', 16)}<span>${esc(t('offsetLbl'))}</span>
         <output id="pvOffset" tabindex="-1" class="${off ? 'nonzero' : ''}">${off ? fmtOffset(off) : '0s'}</output></div>
@@ -72,16 +78,53 @@ function renderSide() {
       <div class="pv-off-scale muted"><span>${icon('chevron-left', 12)}${esc(t('earlier'))}</span><span>${esc(t('later'))}${icon('chevron-right', 12)}</span></div>
     </div>
     <div class="pv-cues-head">${icon('captions', 16)}<span>${esc(t('cues'))}</span><small class="muted">${P.cues.length || ''}</small></div>
-    <ol class="pv-cues" id="pvCues">${cuesHtml(s)}</ol>`;
+    ${two ? `<div class="pv-cols"><span></span><span>${langBadge(s.lang)}${esc(s.name)}</span><span>${langBadge(cmp?.lang)}${esc(cmp?.title || cmp?.codec || '')}</span></div>` : ''}
+    <ol class="pv-cues ${two ? 'two' : ''}" id="pvCues">${cuesHtml(s)}</ol>`;
+  $('.pv-body', dlg)?.classList.toggle('cmp', two);
   P.active = -1;
   highlight();
+}
+
+// "Compare with" picker: text subtitle tracks already inside the video.
+function cmpSelect() {
+  const tracks = (S.emb.get(P.video) ?? []).filter(x => x.text);
+  if (!tracks.length) return '';
+  const cur = tracks.find(x => x.index === P.cmp);
+  const opt = x => `<option value="${x.index}" ${x === cur ? 'selected' : ''}>${esc(x.title || (x.lang ?? '???').toUpperCase())} · ${esc(x.codec)}</option>`;
+  return `<div class="pv-cmp-sel"><div class="pv-cmp-lbl">${icon('captions', 15)}<span>${esc(t('cmpWith'))}</span></div>
+    <div class="lang-select">${cur ? langBadge(cur.lang) : `<span class="lb lb-none">${icon('ban', 12)}</span>`}
+      <select data-pv-cmp aria-label="${esc(t('cmpWith'))}"><option value="">${esc(t('cmpNone'))}</option>${tracks.map(opt).join('')}</select>${icon('chevron-down', 16, 'sel-chev')}</div></div>
+    ${P.cmpLoading ? `<div class="pv-cmp-load muted">${icon('loader', 13, 'spin')}${esc(t('cmpLoading'))}</div>` : ''}`;
+}
+
+// Compare-track cues overlapping [start, end).
+function cmpAt(start, end = start + 1) {
+  return P.cmpCues.filter(x => x.start_ms < end && x.end_ms > start).map(x => x.text).join('\n');
+}
+
+async function setCmp(v) {
+  P.cmp = v === '' ? null : +v;
+  P.cmpCues = [];
+  const key = `${P.video}#${P.cmp}`;
+  if (P.cmp != null && !cmpCache.has(key)) {
+    P.cmpLoading = true; renderSide();
+    const cues = await call('embedded_cues', { jobIndex: P.job, streamIndex: P.cmp }).catch(() => null);
+    if (cues) cmpCache.set(key, cues);
+    if (!P) return;
+    P.cmpLoading = false;
+  }
+  if (P.cmp != null && `${P.video}#${P.cmp}` === key) P.cmpCues = cmpCache.get(key) ?? [];
+  renderSide();
 }
 
 function cuesHtml(s) {
   if (!s) return `<li class="pv-empty">${icon('ban', 28)}<span>${esc(t('noSubOpt'))}</span></li>`;
   if (s.kind === 'image') return `<li class="pv-empty">${icon('image', 28)}<span>${esc(t('imageNoCues'))}</span></li>`;
   if (!P.cues.length) return `<li class="pv-empty">${icon('captions', 28)}<span>${esc(t('noCues'))}</span></li>`;
-  return P.cues.map((c, k) => `<li><button data-pv="cue" data-v="${k}"><span class="ct">${fmtTime(c.start_ms / 1000)}</span><span class="cx">${esc(c.text)}</span></button></li>`).join('');
+  return P.cues.map((c, k) => {
+    const cc = P.cmpCues.length ? `<span class="cc">${esc(cmpAt(c.start_ms, c.end_ms)) || '—'}</span>` : '';
+    return `<li><button data-pv="cue" data-v="${k}"><span class="ct">${fmtTime(c.start_ms / 1000)}</span><span class="cx">${esc(c.text)}</span>${cc}</button></li>`;
+  }).join('');
 }
 
 async function loadCues() {
@@ -92,6 +135,8 @@ async function loadCues() {
 
 function highlight() {
   const ms = P.at * 1000;
+  const cmp = $('#pvCmp', dlg), o = P.cmpCues.length ? cmpAt(ms) : '';
+  if (cmp) { cmp.hidden = !o; cmp.textContent = o; }
   let k = P.cues.findIndex(c => c.start_ms <= ms && ms < c.end_ms);
   const now = k >= 0;
   if (!now) k = P.cues.findIndex(c => c.start_ms > ms);
@@ -152,6 +197,7 @@ dlg.addEventListener('click', e => {
   }
 });
 dlg.addEventListener('input', e => { if (e.target.id === 'pvSlider' && P) seek(+e.target.value); });
+dlg.addEventListener('change', e => { if (e.target.matches('[data-pv-cmp]') && P) setCmp(e.target.value); });
 dlg.addEventListener('keydown', e => {
   if (!P || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.target.closest('.pv-subs')) return;
   e.preventDefault();

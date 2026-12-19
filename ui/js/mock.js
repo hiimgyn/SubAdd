@@ -258,6 +258,12 @@ const C = {
   video_info: async () => { await sleep(80); return { duration: DUR }; },
   preview,
   sub_cues: async ({ jobIndex, subIndex }) => { await sleep(60); return cues(jobIndex, subIndex); },
+  video_subs: async ({ jobIndex }) => { await sleep(120); return jobIndex === 4 ? [] : [{ index: 2, lang: 'eng', codec: 'subrip', title: 'English', text: true }, { index: 3, lang: 'ind', codec: 'subrip', title: null, text: true }, { index: 4, lang: 'kor', codec: 'hdmv_pgs_subtitle', title: null, text: false }]; },
+  embedded_cues: async ({ streamIndex }) => {
+    await sleep(900);
+    const lines = streamIndex === 3 ? LINES.ind ?? LINES.eng : LINES.eng;
+    return Array.from({ length: 330 }, (_, k) => ({ start_ms: 8300 + k * 4300, end_ms: 10800 + k * 4300, text: lines[k % lines.length] }));
+  },
   languages: () => LANGS.map(l => ({ code: l[0], title: l[L()] })),
   open_path: ({ path }) => console.info('[mock] open_path', path),
   open_url: ({ url }) => window.open(url, '_blank'),
